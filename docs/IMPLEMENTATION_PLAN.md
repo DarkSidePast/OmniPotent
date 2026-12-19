@@ -1,4 +1,4 @@
-﻿# CheaterWatch Implementation Plan
+﻿# OmniPotent Implementation Plan
 
 ## Phase 1 — Foundation
 - [x] Solution and project structure
@@ -14,8 +14,8 @@
 - [ ] Local evidence storage
 - [ ] Integrity metadata
 - [ ] Session timeline
-- [ ] Observation records
-- [ ] Review interface
+- [x] Observation records (provider, model, evidence timestamp, and human-review metadata)
+- [x] Review interface (human review of provider findings; no automatic verdicts)
 
 ## Phase 3 — Integrations
 - [ ] Roblox read-only process monitoring
@@ -27,8 +27,8 @@
 ## Phase 4 — Dashboard
 - [x] Professional expanded dashboard
 - [ ] Session overview
-- [ ] Evidence explorer
-- [ ] Assessment workflow
+- [x] Evidence explorer
+- [x] Assessment workflow (confirm/dismiss review status)
 - [ ] Report export
 
 ## Phase 5 — Release
@@ -40,3 +40,5 @@
 - [ ] Release packaging
 
 Only mark features complete after verification.
+
+Visual analysis contracts, optional FFmpeg frame extraction, selectable local analysis providers, opt-in configuration, and SQLite-backed human review are implemented. SmolVLM2 is available only after the managed llama.cpp engine verifies its executable, model, projector, and server readiness; reported model paths are matched by the configured model filename and the server's actual ID is used for inference. Pixel Diff V1 remains a separately selected deterministic provider, not an AI model. See [Gameplay analysis status](./GAMEPLAY_ANALYSIS.md).

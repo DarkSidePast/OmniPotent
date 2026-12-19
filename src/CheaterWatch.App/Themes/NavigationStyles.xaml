@@ -1,0 +1,83 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style x:Key="NavItemStyle" TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource KeyboardFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid MinHeight="48">
+                        <Border x:Name="ItemBorder"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource CornerRadiusMedium}" />
+                        <Border x:Name="SelectionMarker"
+                                Width="3"
+                                Margin="1,9,0,9"
+                                HorizontalAlignment="Left"
+                                Background="{StaticResource PrimaryAccentBrush}"
+                                CornerRadius="2"
+                                Visibility="Collapsed" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource NavigationHoverBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource NavigationSelectedBrush}" />
+                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+                            <Setter TargetName="SelectionMarker" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{StaticResource PrimaryAccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NavigationIconPathStyle" TargetType="Path">
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="Stroke" Value="{Binding RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}, Path=Foreground}" />
+        <Setter Property="StrokeThickness" Value="1.6" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="Data" Value="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Title}" Value="Game Monitor">
+                <Setter Property="Data" Value="M12,3 V7 M12,17 V21 M3,12 H7 M17,12 H21 M9,9 L15,15 M15,9 L9,15" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="Evidence">
+                <Setter Property="Data" Value="M6,2 H15 L20,7 V22 H6 Z M15,2 V7 H20 M9,12 H17 M9,16 H17 M9,19 H14" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="Sessions">
+                <Setter Property="Data" Value="M4,4 H20 V20 H4 Z M8,2 V6 M16,2 V6 M4,9 H20 M8,13 H11 M13,13 H16 M8,16 H11" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="Observations">
+                <Setter Property="Data" Value="M2,12 C5,7 8,5 12,5 C16,5 19,7 22,12 C19,17 16,19 12,19 C8,19 5,17 2,12 Z M12,9 C13.7,9 15,10.3 15,12 C15,13.7 13.7,15 12,15 C10.3,15 9,13.7 9,12 C9,10.3 10.3,9 12,9 Z" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="Reports">
+                <Setter Property="Data" Value="M4,20 V4 M4,20 H21 M8,17 V12 M13,17 V8 M18,17 V5" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="Settings">
+                <Setter Property="Data" Value="M3,6 H21 M9,3 V9 M3,12 H21 M15,9 V15 M3,18 H21 M7,15 V21" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

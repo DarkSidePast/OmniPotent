@@ -159,7 +159,7 @@ public sealed class RecordingCoordinator(
                 Guid.NewGuid(),
                 fileInfo.Name,
                 fileInfo.FullName,
-                "Automatic game-window recording",
+                EvidenceSources.AutomaticGameWindowRecording,
                 recording.StartedAtUtc,
                 finalizedAtUtc,
                 $"{recording.Session.Game} session recording")

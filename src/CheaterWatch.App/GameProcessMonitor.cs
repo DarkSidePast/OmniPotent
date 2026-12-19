@@ -30,17 +30,7 @@ public sealed class GameProcessMonitor(
             {
                 try
                 {
-                    var processes = FindSupportedProcesses();
-                    await sessionTracker.ReconcileAsync(processes, DateTimeOffset.UtcNow, stoppingToken);
-                    await recordingCoordinator.ReconcileAsync(
-                        processes,
-                        sessionTracker.ActiveSessions,
-                        stoppingToken);
-                    await status.UpdateAsync(
-                        options.RobloxEnabled,
-                        processes.Count(process => process.Game == SupportedGame.Roblox),
-                        options.RainbowSixSiegeEnabled,
-                        processes.Count(process => process.Game == SupportedGame.RainbowSixSiege));
+                    await ReconcileCurrentProcessesAsync(stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -66,6 +56,21 @@ public sealed class GameProcessMonitor(
                 await recordingCoordinator.StopAsync(CancellationToken.None);
             }
         }
+    }
+
+    private async Task ReconcileCurrentProcessesAsync(CancellationToken cancellationToken)
+    {
+        var processes = FindSupportedProcesses();
+        await sessionTracker.ReconcileAsync(processes, DateTimeOffset.UtcNow, cancellationToken);
+        await recordingCoordinator.ReconcileAsync(
+            processes,
+            sessionTracker.ActiveSessions,
+            cancellationToken);
+        await status.UpdateAsync(
+            options.RobloxEnabled,
+            processes.Count(process => process.Game == SupportedGame.Roblox),
+            options.RainbowSixSiegeEnabled,
+            processes.Count(process => process.Game == SupportedGame.RainbowSixSiege));
     }
 
     private IReadOnlyList<GameProcessInfo> FindSupportedProcesses()

@@ -29,41 +29,66 @@ public sealed class GameSessionTracker(ISessionRepository sessionRepository)
     {
         foreach (var game in Enum.GetValues<SupportedGame>())
         {
-            var gameProcesses = processes.Where(process => process.Game == game).ToArray();
-            if (gameProcesses.Length > 0)
-            {
-                if (!_activeSessions.ContainsKey(game))
-                {
-                    var session = new SessionRecord(
-                        Guid.NewGuid(),
-                        game switch
-                        {
-                            SupportedGame.Roblox => "Roblox",
-                            SupportedGame.RainbowSixSiege => "Rainbow Six Siege",
-                            _ => throw new ArgumentOutOfRangeException(nameof(game), game, null)
-                        },
-                        null,
-                        gameProcesses.Min(process => process.StartedAtUtc),
-                        null)
-                    {
-                        DetectionSource = "Windows process monitoring"
-                    };
-                    await sessionRepository.AddAsync(session, cancellationToken).ConfigureAwait(false);
-                    _activeSessions.Add(game, session);
-                }
-
-                continue;
-            }
-
-            if (_activeSessions.TryGetValue(game, out var activeSession))
-            {
-                var endedAtUtc = observedAtUtc < activeSession.StartedAtUtc
-                    ? activeSession.StartedAtUtc
-                    : observedAtUtc;
-                await sessionRepository.EndAsync(activeSession.Id, endedAtUtc, cancellationToken)
-                    .ConfigureAwait(false);
-                _activeSessions.Remove(game);
-            }
+            await ReconcileGameAsync(game, processes, observedAtUtc, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private async Task ReconcileGameAsync(
+        SupportedGame game,
+        IReadOnlyCollection<GameProcessInfo> processes,
+        DateTimeOffset observedAtUtc,
+        CancellationToken cancellationToken)
+    {
+        var gameProcesses = processes.Where(process => process.Game == game).ToArray();
+        if (gameProcesses.Length > 0)
+        {
+            if (!_activeSessions.ContainsKey(game))
+            {
+                await StartSessionAsync(game, gameProcesses, cancellationToken).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        if (_activeSessions.TryGetValue(game, out var activeSession))
+        {
+            await EndSessionAsync(game, activeSession, observedAtUtc, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task StartSessionAsync(
+        SupportedGame game,
+        IReadOnlyCollection<GameProcessInfo> gameProcesses,
+        CancellationToken cancellationToken)
+    {
+        var session = new SessionRecord(
+            Guid.NewGuid(),
+            game switch
+            {
+                SupportedGame.Roblox => "Roblox",
+                SupportedGame.RainbowSixSiege => "Rainbow Six Siege",
+                _ => throw new ArgumentOutOfRangeException(nameof(game), game, null)
+            },
+            null,
+            gameProcesses.Min(process => process.StartedAtUtc),
+            null)
+        {
+            DetectionSource = SessionDetectionSources.WindowsProcessMonitoring
+        };
+        await sessionRepository.AddAsync(session, cancellationToken).ConfigureAwait(false);
+        _activeSessions.Add(game, session);
+    }
+
+    private async Task EndSessionAsync(
+        SupportedGame game,
+        SessionRecord activeSession,
+        DateTimeOffset observedAtUtc,
+        CancellationToken cancellationToken)
+    {
+        var endedAtUtc = observedAtUtc < activeSession.StartedAtUtc
+            ? activeSession.StartedAtUtc
+            : observedAtUtc;
+        await sessionRepository.EndAsync(activeSession.Id, endedAtUtc, cancellationToken).ConfigureAwait(false);
+        _activeSessions.Remove(game);
     }
 }
