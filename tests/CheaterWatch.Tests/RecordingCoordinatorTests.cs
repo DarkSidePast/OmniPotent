@@ -88,6 +88,60 @@ public sealed class RecordingCoordinatorTests
     }
 
     [Fact]
+    public async Task OptedInAutomaticAnalysisRunsAfterLocalRecordingIsSaved()
+    {
+        using var directory = new TemporaryDirectory();
+        var repository = new InMemoryEvidenceRepository();
+        var analysisService = new FakeGameplayAnalysisService();
+        var coordinator = new RecordingCoordinator(
+            new FakeCaptureProvider(),
+            repository,
+            new RecordingOptions { AutoAnalyzeCompletedRecordings = true },
+            directory.Path,
+            analysisService);
+        var session = CreateSession(SupportedGame.Roblox);
+        var snapshots = new List<RecordingSnapshot>();
+        coordinator.StateChanged += snapshots.Add;
+
+        await coordinator.ReconcileAsync(
+            [CreateProcess(SupportedGame.Roblox)],
+            new Dictionary<SupportedGame, SessionRecord> { [SupportedGame.Roblox] = session });
+        await coordinator.StopAsync();
+
+        var savedEvidence = Assert.Single(repository.Records);
+        Assert.Equal(savedEvidence.Id, Assert.Single(analysisService.AnalyzedEvidence).Id);
+        Assert.True(File.Exists(savedEvidence.FilePath));
+        Assert.Equal(RecordingState.Stopped, snapshots[^1].State);
+        Assert.Null(snapshots[^1].Error);
+    }
+
+    [Fact]
+    public async Task AutomaticAnalysisFailureKeepsTheFinalizedRecordingAndEvidence()
+    {
+        using var directory = new TemporaryDirectory();
+        var repository = new InMemoryEvidenceRepository();
+        var coordinator = new RecordingCoordinator(
+            new FakeCaptureProvider(),
+            repository,
+            new RecordingOptions { AutoAnalyzeCompletedRecordings = true },
+            directory.Path,
+            new FakeGameplayAnalysisService(new InvalidOperationException("local engine unavailable")));
+        var session = CreateSession(SupportedGame.Roblox);
+        var snapshots = new List<RecordingSnapshot>();
+        coordinator.StateChanged += snapshots.Add;
+
+        await coordinator.ReconcileAsync(
+            [CreateProcess(SupportedGame.Roblox)],
+            new Dictionary<SupportedGame, SessionRecord> { [SupportedGame.Roblox] = session });
+        await coordinator.StopAsync();
+
+        var evidence = Assert.Single(repository.Records);
+        Assert.True(File.Exists(evidence.FilePath));
+        Assert.Equal(RecordingState.Stopped, snapshots[^1].State);
+        Assert.Contains("auto-analysis failed", snapshots[^1].Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task CaptureStartAndFinalizationFailuresAreReportedWithoutEvidence()
     {
         using var directory = new TemporaryDirectory();
@@ -198,6 +252,32 @@ public sealed class RecordingCoordinatorTests
                 () => StopCount++,
                 FailFinalize,
                 InvalidVideo));
+        }
+    }
+
+    private sealed class FakeGameplayAnalysisService(Exception? failure = null) : IGameplayAnalysisService
+    {
+        public List<EvidenceRecord> AnalyzedEvidence { get; } = [];
+
+        public GameplayAnalysisCapability GetCapability() =>
+            new(true, true, "Ready", "local-test", "fixture-model");
+
+        public Task<GameplayAnalysisResult> AnalyzeEvidenceAsync(
+            EvidenceRecord evidence,
+            IProgress<GameplayAnalysisProgress>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            AnalyzedEvidence.Add(evidence);
+            if (failure is not null)
+            {
+                throw failure;
+            }
+
+            return Task.FromResult(new GameplayAnalysisResult(
+                GameplayAnalysisStatus.Completed,
+                "Analysis complete",
+                Guid.NewGuid(),
+                1));
         }
     }
 

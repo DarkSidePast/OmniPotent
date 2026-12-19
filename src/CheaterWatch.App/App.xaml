@@ -4,7 +4,10 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Themes/SharedStyles.xaml" />
+                <ResourceDictionary Source="Themes/SurfaceStyles.xaml" />
+                <ResourceDictionary Source="Themes/NavigationStyles.xaml" />
+                <ResourceDictionary Source="Themes/ViewStateStyles.xaml" />
+                <ResourceDictionary Source="Themes/ControlStyles.xaml" />
                 <ResourceDictionary Source="Views/PageTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

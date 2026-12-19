@@ -12,9 +12,9 @@ public sealed class RecordingStatus : ObservableObject
     private readonly Dispatcher _dispatcher;
     private readonly IRecordingCoordinator _coordinator;
     private readonly ILogger<RecordingStatus> _logger;
+    private readonly DispatcherTimer _durationTimer;
     private RecordingSnapshot? _roblox;
     private RecordingSnapshot? _siege;
-    private readonly DispatcherTimer _durationTimer;
 
     public RecordingStatus(
         Dispatcher dispatcher,
@@ -26,14 +26,11 @@ public sealed class RecordingStatus : ObservableObject
         _logger = logger;
         StopRecordingCommand = new StopCommand(this);
         coordinator.StateChanged += OnStateChanged;
-        _durationTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) =>
-        {
-            if (IsActive(_roblox) || IsActive(_siege))
-            {
-                OnPropertyChanged(nameof(RobloxStatus));
-                OnPropertyChanged(nameof(SiegeStatus));
-            }
-        }, dispatcher);
+        _durationTimer = new DispatcherTimer(
+            TimeSpan.FromSeconds(1),
+            DispatcherPriority.Background,
+            OnDurationTimerTick,
+            dispatcher);
     }
 
     public ICommand StopRecordingCommand { get; }
@@ -43,6 +40,12 @@ public sealed class RecordingStatus : ObservableObject
     public string? SiegeOutputPath => _siege?.OutputPath;
     public bool HasActiveRecording => IsActive(_roblox) || IsActive(_siege);
     public bool HasRecordingError => _roblox?.State == RecordingState.Failed || _siege?.State == RecordingState.Failed;
+    public string RecordingStatusText =>
+        HasActiveRecording
+            ? "Active"
+            : HasRecordingError
+                ? "Failed"
+                : "Inactive";
 
     public string? ActiveRecordingDetails
     {
@@ -61,26 +64,38 @@ public sealed class RecordingStatus : ObservableObject
 
     private void OnStateChanged(RecordingSnapshot snapshot)
     {
-        _ = _dispatcher.InvokeAsync(() =>
-        {
-            if (snapshot.Game == SupportedGame.Roblox)
-            {
-                _roblox = snapshot;
-            }
-            else
-            {
-                _siege = snapshot;
-            }
+        _ = _dispatcher.InvokeAsync(() => ApplySnapshot(snapshot));
+    }
 
+    private void ApplySnapshot(RecordingSnapshot snapshot)
+    {
+        if (snapshot.Game == SupportedGame.Roblox)
+        {
+            _roblox = snapshot;
+        }
+        else
+        {
+            _siege = snapshot;
+        }
+
+        OnPropertyChanged(nameof(RobloxStatus));
+        OnPropertyChanged(nameof(SiegeStatus));
+        OnPropertyChanged(nameof(RobloxOutputPath));
+        OnPropertyChanged(nameof(SiegeOutputPath));
+        OnPropertyChanged(nameof(HasActiveRecording));
+        OnPropertyChanged(nameof(HasRecordingError));
+        OnPropertyChanged(nameof(RecordingStatusText));
+        OnPropertyChanged(nameof(ActiveRecordingDetails));
+        ((StopCommand)StopRecordingCommand).NotifyCanExecuteChanged();
+    }
+
+    private void OnDurationTimerTick(object? sender, EventArgs e)
+    {
+        if (IsActive(_roblox) || IsActive(_siege))
+        {
             OnPropertyChanged(nameof(RobloxStatus));
             OnPropertyChanged(nameof(SiegeStatus));
-            OnPropertyChanged(nameof(RobloxOutputPath));
-            OnPropertyChanged(nameof(SiegeOutputPath));
-            OnPropertyChanged(nameof(HasActiveRecording));
-            OnPropertyChanged(nameof(HasRecordingError));
-            OnPropertyChanged(nameof(ActiveRecordingDetails));
-            ((StopCommand)StopRecordingCommand).NotifyCanExecuteChanged();
-        });
+        }
     }
 
     private async Task StopAsync()
@@ -110,7 +125,9 @@ public sealed class RecordingStatus : ObservableObject
             RecordingState.Starting => "Starting capture…",
             RecordingState.Recording => $"Recording · session {snapshot.SessionId} · {FormatDuration(snapshot.StartedAtUtc)}",
             RecordingState.Finalizing => "Finalizing recording…",
-            RecordingState.Stopped => "Recording saved",
+            RecordingState.Stopped => snapshot.Error is null
+                ? "Recording saved"
+                : snapshot.Error,
             RecordingState.Failed => $"Recording failed: {snapshot.Error}",
             _ => "No active recording"
         };

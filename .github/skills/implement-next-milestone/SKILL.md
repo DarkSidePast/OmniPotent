@@ -1,9 +1,8 @@
 ---
 name: implement-next-milestone
 description: Autonomously implement the next incomplete CheaterWatch roadmap milestone.
-agent: agent
+disable-model-invocation: true
 ---
-
 Read `AGENTS.md`, `.github/copilot-instructions.md`, and `docs/IMPLEMENTATION_PLAN.md`.
 
 Act as the primary engineer for CheaterWatch.

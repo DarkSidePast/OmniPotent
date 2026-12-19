@@ -1,10 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,9 +16,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\CheaterWatch.App\CheaterWatch.App.csproj" />
     <ProjectReference Include="..\..\src\CheaterWatch.Application\CheaterWatch.Application.csproj" />
     <ProjectReference Include="..\..\src\CheaterWatch.Core\CheaterWatch.Core.csproj" />
     <ProjectReference Include="..\..\src\CheaterWatch.Infrastructure\CheaterWatch.Infrastructure.csproj" />

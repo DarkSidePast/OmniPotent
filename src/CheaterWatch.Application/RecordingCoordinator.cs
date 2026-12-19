@@ -11,7 +11,8 @@ public sealed class RecordingCoordinator(
     IGameCaptureProvider captureProvider,
     IEvidenceRepository evidenceRepository,
     RecordingOptions options,
-    string recordingsDirectory) : IRecordingCoordinator
+    string recordingsDirectory,
+    IGameplayAnalysisService? gameplayAnalysisService = null) : IRecordingCoordinator
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<SupportedGame, ActiveRecording> _recordings = [];
@@ -159,7 +160,7 @@ public sealed class RecordingCoordinator(
                 Guid.NewGuid(),
                 fileInfo.Name,
                 fileInfo.FullName,
-                "Automatic game-window recording",
+                EvidenceSources.AutomaticGameWindowRecording,
                 recording.StartedAtUtc,
                 finalizedAtUtc,
                 $"{recording.Session.Game} session recording")
@@ -170,14 +171,51 @@ public sealed class RecordingCoordinator(
                 DurationSeconds = Math.Max(0, (finalizedAtUtc - recording.StartedAtUtc).TotalSeconds)
             };
             await evidenceRepository.AddAsync(evidence, cancellationToken).ConfigureAwait(false);
-            Publish(new RecordingSnapshot(game, recording.Session.Id, RecordingState.Stopped, recording.StartedAtUtc, recording.FinalPath, null));
+            var analysisMessage = await AnalyzeCompletedRecordingAsync(evidence, cancellationToken)
+                .ConfigureAwait(false);
+            Publish(new RecordingSnapshot(
+                game,
+                recording.Session.Id,
+                RecordingState.Stopped,
+                recording.StartedAtUtc,
+                recording.FinalPath,
+                analysisMessage));
         }
+
         catch (Exception exception)
         {
             _suppressedSessions.Add(recording.Session.Id);
             TryDelete(recording.TemporaryPath);
             TryDelete(recording.FinalPath);
             Publish(new RecordingSnapshot(game, recording.Session.Id, RecordingState.Failed, recording.StartedAtUtc, null, exception.Message));
+        }
+    }
+
+    private async Task<string?> AnalyzeCompletedRecordingAsync(
+        EvidenceRecord evidence,
+        CancellationToken cancellationToken)
+    {
+        if (!options.AutoAnalyzeCompletedRecordings)
+        {
+            return null;
+        }
+
+        if (gameplayAnalysisService is null)
+        {
+            return "Auto-analysis unavailable; the recording was saved.";
+        }
+
+        try
+        {
+            var result = await gameplayAnalysisService.AnalyzeEvidenceAsync(evidence, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            return result.Status == GameplayAnalysisStatus.Completed
+                ? null
+                : $"Recording saved; auto-analysis did not run: {result.Message}";
+        }
+        catch (Exception exception)
+        {
+            return $"Recording saved; auto-analysis failed: {exception.Message}";
         }
     }
 

@@ -7,5 +7,7 @@ public sealed record SessionRecord(
     DateTimeOffset StartedAtUtc,
     DateTimeOffset? EndedAtUtc)
 {
-    public string DetectionSource { get; init; } = "Manual";
+    public string DetectionSource { get; init; } = SessionDetectionSources.Manual;
+    public TimeSpan? Duration =>
+        EndedAtUtc is { } endedAtUtc ? endedAtUtc - StartedAtUtc : null;
 }

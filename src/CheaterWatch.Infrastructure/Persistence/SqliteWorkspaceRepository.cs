@@ -14,7 +14,10 @@ public sealed class SqliteWorkspaceRepository(SqliteDatabase database) : IWorksp
             SELECT
                 (SELECT COUNT(*) FROM EvidenceRecords),
                 (SELECT COUNT(*) FROM Sessions),
-                (SELECT COUNT(*) FROM Observations);
+                (SELECT COUNT(*) FROM Observations WHERE AnalysisRunId IS NOT NULL),
+                (SELECT COUNT(*) FROM Observations
+                    WHERE AnalysisRunId IS NOT NULL
+                        AND ReviewStatus NOT IN ('Dismissed', 'InsufficientEvidence', 'Contradicted'));
             """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -23,6 +26,9 @@ public sealed class SqliteWorkspaceRepository(SqliteDatabase database) : IWorksp
             throw new InvalidOperationException("The workspace summary query returned no result.");
         }
 
-        return new WorkspaceOverview(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2));
+        return new WorkspaceOverview(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2))
+        {
+            ActiveClaimCount = reader.GetInt64(3)
+        };
     }
 }
