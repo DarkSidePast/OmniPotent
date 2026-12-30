@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
 using CheaterWatch.Application;
+using CheaterWatch.App.Services;
 using CheaterWatch.App.ViewModels;
 using CheaterWatch.Core.Abstractions;
 using CheaterWatch.Infrastructure.Persistence;
@@ -139,6 +140,7 @@ public partial class App : WpfApplication
             ModelName = GameplayAnalysisProviderIds.SmolVlm2Model
         });
         services.AddSingleton<HttpClient>(_ => new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
+        services.AddSingleton<LocalChatClient>();
         services.AddSingleton<LlamaCppVisionModelClient>();
         services.AddSingleton<IVisionModelClient>(provider =>
             provider.GetRequiredService<LlamaCppVisionModelClient>());
@@ -216,6 +218,7 @@ public partial class App : WpfApplication
         services.AddSingleton<GameMonitorViewModel>();
         services.AddSingleton<GameplayAnalysisViewModel>();
         services.AddSingleton<AiAnalysisViewModel>();
+        services.AddSingleton<LocalChatViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<MainWindow>();

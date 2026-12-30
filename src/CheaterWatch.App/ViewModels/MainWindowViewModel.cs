@@ -12,6 +12,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private readonly SessionsViewModel _sessions;
     private readonly GameplayAnalysisViewModel _analysis;
     private readonly AiAnalysisViewModel _aiAnalysis;
+    private readonly LocalChatViewModel _localChat;
     private readonly SettingsViewModel _settings;
     private readonly CancellationToken _applicationStopping;
     private NavigationItem _selectedNavigation;
@@ -26,6 +27,7 @@ public sealed class MainWindowViewModel : ObservableObject
         SessionsViewModel sessions,
         GameplayAnalysisViewModel analysis,
         AiAnalysisViewModel aiAnalysis,
+        LocalChatViewModel localChat,
         SettingsViewModel settings,
         GameMonitorStatus gameMonitorStatus,
         RecordingStatus recordingStatus,
@@ -38,6 +40,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _sessions = sessions;
         _analysis = analysis;
         _aiAnalysis = aiAnalysis;
+        _localChat = localChat;
         _settings = settings;
         _applicationStopping = applicationLifetime.ApplicationStopping;
         GameMonitorStatus = gameMonitorStatus;
@@ -51,6 +54,7 @@ public sealed class MainWindowViewModel : ObservableObject
             new("Sessions", "SE", "Recorded game sessions", _sessions),
             new("Observations", "OB", "Visual analysis findings for human review", _analysis),
             new("AI Analysis", "AI", "Historical reliability indicators from recorded review outcomes", _aiAnalysis),
+            new("AI Chat", "CH", "Chat with the local llama.cpp model", _localChat),
             new("Reports", "RE", "Review-ready summaries", new EmptyPageViewModel(
                 "Reports",
                 "Prepare clear summaries from reviewed workspace records.",

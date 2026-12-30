@@ -72,6 +72,9 @@
             <DataTrigger Binding="{Binding Title}" Value="Observations">
                 <Setter Property="Data" Value="M2,12 C5,7 8,5 12,5 C16,5 19,7 22,12 C19,17 16,19 12,19 C8,19 5,17 2,12 Z M12,9 C13.7,9 15,10.3 15,12 C15,13.7 13.7,15 12,15 C10.3,15 9,13.7 9,12 C9,10.3 10.3,9 12,9 Z" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="AI Chat">
+                <Setter Property="Data" Value="M3,5 H21 V17 H13 L8,21 V17 H3 Z M7,9 H17 M7,13 H14" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Title}" Value="Reports">
                 <Setter Property="Data" Value="M4,20 V4 M4,20 H21 M8,17 V12 M13,17 V8 M18,17 V5" />
             </DataTrigger>

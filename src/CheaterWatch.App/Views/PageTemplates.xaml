@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:vm="clr-namespace:CheaterWatch.App.ViewModels">
+                    xmlns:vm="clr-namespace:CheaterWatch.App.ViewModels"
+                    xmlns:views="clr-namespace:CheaterWatch.App.Views">
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
@@ -2642,5 +2643,9 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:LocalChatViewModel}">
+        <views:LocalChatView />
     </DataTemplate>
 </ResourceDictionary>
